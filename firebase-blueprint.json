@@ -1,0 +1,83 @@
+{
+  "entities": {
+    "users": {
+      "title": "User Profile",
+      "description": "Stores user identity and security preferences",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "isVerified": { "type": "boolean" },
+        "lastLogin": { "type": "string", "format": "date-time" },
+        "password": { "type": "string" },
+        "securityChallenges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "question": { "type": "string" },
+              "answer": { "type": "string" }
+            }
+          }
+        }
+      },
+      "required": ["email", "isVerified", "securityChallenges"]
+    },
+    "sessions": {
+      "title": "Active Sessions",
+      "description": "Authorized session tokens with expiry",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["active", "terminated", "expired"] }
+      }
+    },
+    "activities": {
+      "title": "User Activity",
+      "description": "Log of user actions for anomaly detection",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "action": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "isNormal": { "type": "boolean" }
+      }
+    },
+    "alerts": {
+      "title": "Security Alerts",
+      "description": "Notifications for abnormal behavior",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "message": { "type": "string" },
+        "severity": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "resolved": { "type": "boolean" }
+      }
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "users",
+      "description": "User profile document"
+    },
+    "active_codes/{email}": {
+      "schema": "otp_codes",
+      "description": "Active OTP for a given email"
+    },
+    "sessions/{sessionId}": {
+      "schema": "sessions",
+      "description": "User session tracking"
+    },
+    "activities/{activityId}": {
+      "schema": "activities",
+      "description": "Activity logs"
+    },
+    "alerts/{alertId}": {
+      "schema": "alerts",
+      "description": "Security alerts"
+    }
+  }
+}

@@ -1,0 +1,87 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ---------------------------------------------------------
+    // 1. Primitive Definitions & Global Helpers
+    // ---------------------------------------------------------
+    function isSignedIn() { return request.auth != null; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    
+    // ---------------------------------------------------------
+    // 2. Validation Blueprints
+    // ---------------------------------------------------------
+    function isValidUser(data) {
+      return data.email is string && data.email.size() <= 128 &&
+             data.password is string && data.password.size() <= 256 &&
+             data.isVerified is bool &&
+             data.securityChallenges is list && data.securityChallenges.size() == 3;
+    }
+
+    function isValidCode(data) {
+      return data.code is string && data.code.size() == 6 &&
+             data.expiresAt is timestamp &&
+             data.used is bool;
+    }
+
+    function isValidSession(data) {
+      return data.userId is string && isValidId(data.userId) &&
+             data.status in ['active', 'terminated', 'expired'] &&
+             data.source is string && data.source.size() <= 128 &&
+             data.expiresAt is string; // or timestamp if changed
+    }
+
+    function isValidAlert(data) {
+      return data.userId is string && data.message is string &&
+             data.severity in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL', 'URGENT'] &&
+             data.timestamp is timestamp;
+    }
+
+    // ---------------------------------------------------------
+    // 3. Collection Rules
+    // ---------------------------------------------------------
+
+    match /access_logs/{logId} {
+      allow create: if true;
+      allow get, list: if true; 
+      allow update: if true;
+    }
+
+    match /active_codes/{email} {
+      allow list: if true;
+      allow get: if true;
+      allow create, update: if isValidCode(incoming());
+      allow delete: if true;
+    }
+
+    match /users/{userId} {
+      allow get, list: if true; 
+      allow create: if isValidId(userId) && isValidUser(incoming());
+      allow update: if isValidId(userId);
+    }
+
+    match /sessions/{sessionId} {
+      allow create: if isValidId(sessionId) && isValidSession(incoming());
+      allow get, list: if true;
+      allow update: if isValidSession(incoming());
+      allow delete: if true; 
+    }
+
+    match /activities/{activityId} {
+      allow create: if true;
+      allow get, list: if true;
+    }
+
+    match /alerts/{alertId} {
+      allow create: if isValidAlert(incoming());
+      allow update: if true;
+      allow get, list: if true;
+    }
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
